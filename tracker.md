@@ -9,5 +9,7 @@
 | Add red tests | Completed | Commit `69bdc4b`; 14 expected Red failures |
 | Implement delegation tool | Completed | Commit `3865294`; focused suite Green |
 | Run local and live verification | Completed | `docs/SUBSCRIPTION_AGENT_MVP_2026-08-28.md` |
-| Independent review | Not started | Required before pull request readiness |
-| Open fork-only pull request | Not started | Target must be `solitude6060/FrontierAgent:main` |
+| Remediate review findings | Completed | `00c27dc`; 52 final regression tests passed |
+| Independent review | Completed | Remediation verdict `APPROVE`; zero CRITICAL/HIGH findings |
+| Open fork-only pull request | Completed | `solitude6060/FrontierAgent#1`; remains unmerged |
+| Merge pull request | Deferred | Requires a separate explicit user instruction |

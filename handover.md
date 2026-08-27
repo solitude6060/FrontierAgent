@@ -1,18 +1,18 @@
 # Session Handover
 
-## Current objective
+## Milestone result
 
-Integrate the existing read-only subscription agent adapter into the user's
-FrontierAgent fork without modifying or opening a pull request against the
-original author's repository.
+The subscription-agent MVP is implemented and reviewed in the user's
+FrontierAgent fork. Pull request #1 targets only the user's `main` branch and
+remains unmerged. The original author's repository was not modified and has no
+pull request from this work.
 
 ## Resume point
 
-1. Run independent review against the frozen MVP target and verify every
-   finding against source.
-2. Remediate any verified CRITICAL or HIGH finding with a regression test.
-3. Update the review/fix log, push only to `origin`, and open a pull request
-   against `solitude6060/FrontierAgent:main`.
+1. Stop at this milestone until the user explicitly requests another action.
+2. If requested, review fork pull request #1 and merge only into
+   `solitude6060/FrontierAgent:main`.
+3. Keep `upstream` fetch-only with its push URL set to `DISABLED`.
 
 ## Operational notes
 
@@ -23,6 +23,7 @@ original author's repository.
 - Upstream fetch remote: `git@github.com:ApodexAI/FrontierAgent.git`
 - Upstream push URL: `DISABLED`
 - Delivery target: a pull request in `solitude6060/FrontierAgent` only
+- Fork pull request: `https://github.com/solitude6060/FrontierAgent/pull/1`
 - MVP evidence: `docs/SUBSCRIPTION_AGENT_MVP_2026-08-28.md`
 - uv adapter install: `uv pip install --python .venv/bin/python -e
   ../subscription-agent-adapter`

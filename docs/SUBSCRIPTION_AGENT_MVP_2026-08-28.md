@@ -8,8 +8,11 @@ Branch: `feat/subscription-agent-adapter`
 - FrontierAgent registers `subscription_agent` as an opt-in tool.
 - Interactive coding, research, Stateful ReAct, and Agent Team coordinator
   profiles expose the tool.
-- Benchmark, simple, SDK, and Agent Team sub-agent profiles do not expose it.
-- The TUI classifies each call as `confirm` and identifies the selected provider.
+- Benchmark, simple, and Agent Team sub-agent profiles do not expose it.
+  Request-supplied SDK profiles cannot bind or execute it without an actual
+  `TerminalObserver`.
+- The TUI classifies each call as `confirm` and identifies the selected
+  provider. Generic approval policies cannot bypass this decision.
 - FrontierAgent derives the workspace from runtime state and does not accept a
   workspace argument from the model.
 - The separately maintained adapter owns provider flags, process groups,
@@ -33,8 +36,7 @@ Runtime import verification resolved
 
 | Check | Result |
 | --- | --- |
-| Focused adapter tool and registry suite | 15 passed |
-| Profile loader suite | 12 passed |
+| Focused remediation, registry, profile, and resolver suite | 52 passed |
 | Ruff on changed Python and test files | Passed |
 | Pyright on `plugins/tools/subscription_agent.py` | 0 errors, 0 warnings |
 | Fake-provider end-to-end path | Returned `FAKE_ADAPTER_READY` through the installed adapter |
@@ -43,9 +45,8 @@ Commands:
 
 ```bash
 uv --cache-dir .local/uv-cache run --extra dev pytest -q \
-  tests/test_subscription_agent_tool.py tests/test_tool_registry.py
-uv --cache-dir .local/uv-cache run --extra dev pytest -q \
-  apodex/tests/test_profiles.py
+  tests/test_subscription_agent_tool.py tests/test_tool_registry.py \
+  apodex/tests/test_profiles.py tests/test_benchmark_sandbox_profiles.py
 uv --cache-dir .local/uv-cache run --extra dev ruff check \
   plugins/tools/subscription_agent.py plugins/tools/__init__.py \
   apodex/agent_tools.py tests/test_subscription_agent_tool.py \
@@ -92,3 +93,11 @@ This MVP does not change the unrelated baseline test path.
 This MVP excludes primary `LLMClient` replacement, ACP sessions, streaming,
 write-capable delegates, cross-provider concurrency, unattended profiles, and
 main-branch merge. Those items require separate milestones.
+
+## Review gate
+
+Independent remediation review approved runtime commit `00c27dc` with zero
+unresolved CRITICAL or HIGH findings. The review reproduced outer-budget
+capping, canceled queued dispatch, mandatory disclosure confirmation,
+request-profile exclusion, and adapter-load exception privacy. The pull request
+remains open in the user's fork and is not merged.

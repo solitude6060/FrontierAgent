@@ -2,22 +2,24 @@
 
 ## Current state
 
-- Integration track: Subscription-agent MVP implementation and local/live
-  verification are complete on branch `feat/subscription-agent-adapter`.
+- Integration track: Subscription-agent MVP implementation, verification, and
+  remediation review are complete on branch `feat/subscription-agent-adapter`.
 - Repository isolation: `origin` is `solitude6060/FrontierAgent`; `upstream` is
   fetch-only and its push URL is `DISABLED`.
 - Runtime decision: subscription providers will be exposed as an interactive,
   read-only delegation tool rather than as a primary `LLMClient`.
 - Extension-point survey: Completed in
   `docs/research/APODEXAI_ADAPTER_INTEGRATION.md` against baseline `76ac16b`.
-- Implementation: `subscription_agent` is registered on the declared TUI
-  profiles with opt-in enablement, runtime-derived workspace, disclosure
-  confirmation, generic failures, timeout budgeting, and serialized execution.
-- Automated verification: 15 focused tests and 12 profile tests pass; Ruff and
-  Pyright are clean for the changed surface.
+- Implementation: `subscription_agent` requires exact opt-in and a real
+  `TerminalObserver`, uses a runtime-derived workspace and outer budget,
+  prevents canceled queued dispatch, and returns generic failures.
+- Automated verification: 52 focused, registry, profile, and resolver tests
+  pass; Ruff and Pyright are clean for the changed surface.
 - Live verification: The authenticated Codex path returned
   `FRONTIER_SUBSCRIPTION_READY` from an isolated one-file read-only workspace.
-- Delivery gate: Independent review and fork-only pull request remain pending.
+- Delivery gate: Independent remediation review returned `APPROVE` with zero
+  unresolved CRITICAL or HIGH findings. Fork-only pull request #1 is open and
+  remains unmerged.
 
 ## Decisions
 
@@ -25,6 +27,8 @@
 - Require `SUBSCRIPTION_AGENT_ENABLED=1`.
 - Derive the provider workspace from FrontierAgent runtime state.
 - Bind the tool only to interactive TUI profiles in the initial milestone.
+- Require a real interactive observer at binding and execution; generic allow
+  policies do not authorize external disclosure.
 - Keep Agent Team external delegation on the coordinator.
 
 ## Risks
