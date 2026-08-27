@@ -196,6 +196,50 @@ async def test_subscription_agent_returns_generic_failures_without_adapter_outpu
 
 
 @pytest.mark.asyncio
+async def test_subscription_agent_normalizes_untrusted_result_metadata(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    module = _module()
+    monkeypatch.setenv("SUBSCRIPTION_AGENT_ENABLED", "1")
+    _authorize_runtime(module, monkeypatch)
+    monkeypatch.setattr(module, "_workspace_root", lambda: tmp_path)
+    monkeypatch.setattr(module, "get_current_tool_budget", lambda: None)
+    monkeypatch.setattr(
+        module,
+        "_load_run_provider",
+        lambda: lambda *args: SimpleNamespace(
+            status="access_token=STATUS_SECRET",
+            message="provider-secret",
+            exit_code="cookie=EXIT_SECRET",
+        ),
+    )
+
+    result = await module.subscription_agent.ainvoke({
+        "provider": "grok",
+        "prompt": "inspect",
+    })
+
+    assert result == (
+        "subscription_agent failed: provider=grok status=unknown exit_code=unknown"
+    )
+    assert "SECRET" not in result
+
+
+def test_workspace_resolution_failure_is_generic(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    module = _module()
+    monkeypatch.setattr(
+        module,
+        "current_local_workspace",
+        lambda: "~frontier-agent-user-that-does-not-exist/workspace",
+    )
+
+    assert module._workspace_root() is None
+
+
+@pytest.mark.asyncio
 async def test_subscription_agent_handles_missing_adapter_without_import_details(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
