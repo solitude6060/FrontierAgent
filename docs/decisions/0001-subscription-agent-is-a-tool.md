@@ -44,8 +44,8 @@ Cross-provider concurrency is deferred.
 - Subscription CLIs can contribute bounded read-only analyses but cannot serve
   as the initial milestone's primary FrontierAgent model.
 - The adapter must be installed separately in the FrontierAgent environment.
-- The operator sees a disclosure confirmation before a call unless an existing
-  explicit approval policy authorizes it.
+- The operator sees a disclosure confirmation before every call. ADR 0002
+  defines why generic approval policies cannot authorize this disclosure.
 - Unattended benchmarks and SDK workflows do not gain this external execution
   surface.
 

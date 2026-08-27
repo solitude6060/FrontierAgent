@@ -32,6 +32,11 @@ event-loop timer instead of depending on executor completion callbacks. This
 avoids both runtime failures and keeps the synchronous adapter off the event
 loop.
 
+The loop publishes its outer tool budget to this tool. Queue time spent waiting
+for the process-wide provider lock is deducted before provider launch. A
+canceled queued call checks a thread-safe cancellation signal after acquiring
+the lock and does not start the provider.
+
 ## Tool contract
 
 ```text
@@ -54,9 +59,12 @@ subscription_agent(provider, prompt, model="", timeout=300) -> str
 1. `SUBSCRIPTION_AGENT_ENABLED=1` is required before any provider process can
    start.
 2. The TUI classifies every call as `confirm` because the provider may receive
-   the task prompt and read workspace files.
-3. The tool is present only in interactive TUI profiles for the initial
-   milestone. Benchmark and unattended profiles do not receive it.
+   the task prompt and read workspace files. Saved allow rules, trusted-runtime
+   mode, and session auto-approval cannot bypass this per-call decision.
+3. The tool binds and executes only when the runtime carries an actual
+   `TerminalObserver`. Request-supplied profile names and inline tool lists do
+   not provide that capability. Benchmark and unattended profiles do not
+   receive it.
 4. The adapter's unconditional read-only provider flags remain the local-write
    boundary.
 5. FrontierAgent supplies a verified local workspace directory. Remote
@@ -70,7 +78,7 @@ The adapter package must be installed in the same Python environment as
 FrontierAgent. A sibling checkout can be installed with:
 
 ```bash
-uv pip install -e ../subscription-agent-adapter
+uv pip install --python .venv/bin/python -e ../subscription-agent-adapter
 export SUBSCRIPTION_AGENT_ENABLED=1
 ```
 
@@ -97,12 +105,13 @@ interactive approval observer can present the disclosure decision.
 
 ## Acceptance criteria
 
-1. Registry and profile tests prove the tool is available only on the declared
-   interactive surfaces.
-2. Risk tests prove calls require confirmation and are not classified as local
-   read-only operations.
+1. Registry and resolver tests prove the tool is available only on the declared
+   interactive surfaces and cannot be added by request profile data alone.
+2. Risk and observer tests prove calls require per-call confirmation despite
+   generic allow and auto-approval policies.
 3. Unit tests cover disabled mode, missing adapter, invalid input, workspace
-   derivation, timeout capping, completed results, and generic failures.
+   derivation, real outer-budget capping, canceled queued dispatch, completed
+   results, and generic failures.
 4. Existing project tests remain green.
 5. A local fake-adapter integration test completes without a provider login.
 6. At least one authenticated provider completes a read-only smoke call from

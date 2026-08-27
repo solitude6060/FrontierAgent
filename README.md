@@ -184,9 +184,11 @@ export SUBSCRIPTION_AGENT_ENABLED=1
 Start `coding`, `research`, `react`, or `agent_team` mode normally. The tool is
 named `subscription_agent`; its provider argument is `claude`, `codex`,
 `cursor`, or `grok`. The TUI asks before sending the prompt and workspace
-context to the external provider. Provider processes remain read-only, and the
-model cannot choose a different workspace path. Benchmark, simple, SDK, and
-Agent Team sub-agent profiles do not receive this tool.
+context to the external provider on every call, including sessions using
+auto-approval. The adapter launches provider processes with read-only flags,
+and the model cannot choose a different workspace path. Request-supplied SDK
+profiles cannot bind or execute the tool without a real TUI observer;
+benchmark, simple, and Agent Team sub-agent profiles remain excluded.
 
 See [the integration specification](docs/SUBSCRIPTION_AGENT_SPEC.md) for the
 exact contract, limits, and failure behavior.
