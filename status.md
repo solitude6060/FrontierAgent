@@ -8,6 +8,8 @@
   fetch-only and its push URL is `DISABLED`.
 - Runtime decision: subscription providers will be exposed as an interactive,
   read-only delegation tool rather than as a primary `LLMClient`.
+- Extension-point survey: Completed in
+  `docs/research/APODEXAI_ADAPTER_INTEGRATION.md` against baseline `76ac16b`.
 - Implementation: Not started. Red tests are the next gate.
 
 ## Decisions
