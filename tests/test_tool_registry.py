@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from plugins.tools import ToolRegistry, get_builtin_tools
 
-
 EXPECTED_TOOLS = {
     "add_task",
     "assign_task",
@@ -21,6 +20,7 @@ EXPECTED_TOOLS = {
     "recover_result",
     "run_python_code",
     "stop_subagent",
+    "subscription_agent",
     "submit_report",
     "update_task",
     "view_image",
