@@ -21,6 +21,23 @@ require the existing TUI confirmation gate before external delegation.
 The integration imports the adapter package instead of copying its provider
 command builders into this repository.
 
+Provider calls use a per-call single-worker `ThreadPoolExecutor`, with one
+in-flight subscription call per event loop. A direct Python 3.12 probe showed that
+`asyncio.to_thread(lambda: "ok")` completed its function but waited in
+`shutdown_default_executor()` during loop teardown in this environment. The
+per-call executor preserves asynchronous FrontierAgent execution without that
+default-executor lifecycle dependency.
+
+A second probe submitted two executor futures concurrently. Both workers
+returned to the executor queue, but the event loop did not receive every
+completion callback. A third probe found that reusing one custom executor
+across pytest's separate event loops can lose a later callback. Event-loop
+scoped serialization plus a fresh single-worker executor per call prevents
+worker reuse. The event loop polls the concurrent future instead of awaiting an
+executor completion callback. A process-wide thread lock retains serialization
+when an outer cancellation leaves the adapter finishing its bounded cleanup.
+Cross-provider concurrency is deferred.
+
 ## Consequences
 
 - Existing ReAct and Agent Team tool orchestration remains unchanged.

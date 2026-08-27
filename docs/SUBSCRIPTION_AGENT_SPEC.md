@@ -22,6 +22,16 @@ The integration imports the adapter's public `run_provider` function. The
 adapter remains a separate package so its provider command contract and live
 read-only probes are maintained in one place.
 
+Provider calls run one at a time. Each call owns a single-worker executor rather
+than using the event loop's default executor. On this project's Python 3.12
+runtime, a completed `asyncio.to_thread()` call can leave
+`shutdown_default_executor()` waiting during loop teardown. Reusing one custom
+executor across separate test event loops can also lose a completion callback.
+The tool submits to a per-call executor and polls its concurrent future from an
+event-loop timer instead of depending on executor completion callbacks. This
+avoids both runtime failures and keeps the synchronous adapter off the event
+loop.
+
 ## Tool contract
 
 ```text

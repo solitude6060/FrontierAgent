@@ -45,6 +45,7 @@ tools:
   - read_file
   - grep_search
   - glob_search
+  - subscription_agent
   - file_editor_view
   - file_editor_create
   - file_editor_str_replace

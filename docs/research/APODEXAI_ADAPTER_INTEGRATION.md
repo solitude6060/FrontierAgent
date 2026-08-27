@@ -5,7 +5,7 @@ Repository baseline: 76ac16b6a88c2bb6ae45095b4896fdfc643519cb, also checked-out 
 
 ## Direct Answer
 
-Integrate the separately tested local adapter as an opt-in FrontierAgent tool plugin. Call the adapter package's exported `run_provider(...)` function from a worker thread; that package owns the host-side provider subprocess. Do not register `claude -p`, `codex exec`, Cursor `agent --print`, or Grok Build as an `LLMClient` backend.
+Integrate the separately tested local adapter as an opt-in FrontierAgent tool plugin. Call the adapter package's exported `run_provider(...)` function on a dedicated worker executor; that package owns the host-side provider subprocess. Do not register `claude -p`, `codex exec`, Cursor `agent --print`, or Grok Build as an `LLMClient` backend.
 
 Each program is already an agent runtime with its own file and shell tools, permissions, state, and subscription login. FrontierAgent's model boundary accepts OpenAI-style function schemas and must return an LLMResponse or StreamDelta. The loop binds tool schemas to every model call [frontier_agent/core/runtime/loop/_bind.py:132-145] and executes authorized tools [docs/framework.md:23-43]. Treating a nested CLI agent as the model would bypass FrontierAgent's authorization, sandbox, task board, and trajectory contracts.
 
@@ -35,7 +35,7 @@ Implementation reference lookup plus current best-practice research. Sources are
 
 ### Recommended: tool plugin plus the adapter's public Python API
 
-Implement a `plugins/tools` tool that calls the separately tested adapter's exported `run_provider(...)` function through `asyncio.to_thread`. The adapter already invokes each provider with an argument vector rather than a shell, creates and cleans up the provider process group, parses provider event streams, and returns a `RunResult`. Direct import avoids adding a second wrapper process whose cancellation could leave the adapter's provider child running. The plugin is the FrontierAgent capability; the adapter owns provider-specific invocation and parsing. This matches the repository boundary: tools and sandbox policy belong in `plugins/tools` [docs/framework.md:9-14], builtin tools are explicitly imported and allowlisted [plugins/tools/__init__.py:7-63], and a Python module is not exposed merely by existing [docs/framework.md:68-71].
+Implement a `plugins/tools` tool that calls the separately tested adapter's exported `run_provider(...)` function on a per-call single-worker `ThreadPoolExecutor`. The adapter already invokes each provider with an argument vector rather than a shell, creates and cleans up the provider process group, parses provider event streams, and returns a `RunResult`. Direct import avoids adding a second wrapper process whose cancellation could leave the adapter's provider child running. The plugin is the FrontierAgent capability; the adapter owns provider-specific invocation and parsing. This matches the repository boundary: tools and sandbox policy belong in `plugins/tools` [docs/framework.md:9-14], builtin tools are explicitly imported and allowlisted [plugins/tools/__init__.py:7-63], and a Python module is not exposed merely by existing [docs/framework.md:68-71].
 
 ### Rejected: model backend
 
@@ -74,9 +74,9 @@ run_provider(
 
 ## Async and Streaming Expectations
 
-The tool is one asynchronous operation. `asyncio.to_thread` prevents the synchronous adapter from blocking FrontierAgent's event loop. The timeout passed to the adapter must be shorter than the active FrontierAgent tool budget so the adapter can perform its own bounded process-group cleanup before the outer loop cancels the tool. Do not surface provider NDJSON as `StreamDelta` in phase one. `StreamDelta` is a model-client protocol whose tool fragments drive the local loop [frontier_agent/core/llm.py:22-71]; a tool result is already one completed value.
+The tool is one asynchronous operation. A per-call executor prevents the synchronous adapter from blocking FrontierAgent's event loop. Direct Python 3.12 probes on this host found that `asyncio.to_thread` waited in `shutdown_default_executor()` during loop teardown, concurrent executor futures could lose a completion callback, and a custom executor reused across separate test loops could lose a later callback. The integration therefore serializes calls, gives every call its own single-worker executor, and polls the concurrent future from an event-loop timer instead of awaiting an executor callback. The timeout passed to the adapter must be shorter than the active FrontierAgent tool budget so the adapter can perform its own bounded process-group cleanup before the outer loop cancels the tool. Do not surface provider NDJSON as `StreamDelta` in phase one. `StreamDelta` is a model-client protocol whose tool fragments drive the local loop [frontier_agent/core/llm.py:22-71]; a tool result is already one completed value.
 
-Initially allow one adapter process per provider. Agent Team's total calls already multiply benchmark concurrency and the spawn limit [workflows/agent_team/README.md:125-127]; without a separate limiter, one run could exhaust a subscription, CPU, or provider session quota.
+Initially allow one adapter process globally. Agent Team's total calls already multiply benchmark concurrency and the spawn limit [workflows/agent_team/README.md:125-127]; without a limiter, one run could exhaust a subscription, CPU, or provider session quota. Cross-provider parallelism is deferred until the host runtime reliably completes multiple simultaneous executor futures.
 
 ## Security and CWD Requirements
 
@@ -96,7 +96,7 @@ Initially allow one adapter process per provider. Agent Team's total calls alrea
 
 ## Required Tests
 
-1. Unit tests with a fake `run_provider`: feature flag, provider and prompt validation, runtime-derived cwd, tool-budget timeout cap, completed result, generic failure, missing package, unexpected exception, and per-provider concurrency.
+1. Unit tests with a fake `run_provider`: feature flag, provider and prompt validation, runtime-derived cwd, tool-budget timeout cap, completed result, generic failure, missing package, unexpected exception, and global serialization.
 2. Registration, TUI disclosure-risk, and interactive-profile scope tests. Preserve the invalid-protocol guards [tests/test_profile_literal_validation.py:1-115] and tool-call stream assembly tests [tests/test_streaming_nameless_tool_calls.py:45-117].
 3. Keep provider argv, event-parser, stderr, interrupted-stream, timeout, and process-group coverage in the adapter repository, which owns those behaviors.
 4. Manual operator smoke test: one read-only prompt per authenticated provider, verify cwd, confirm no changed files, and retain only normalized output. This is not a continuous-integration test.
@@ -121,4 +121,4 @@ The checked-out branch and upstream/main are both 76ac16b6a88c2bb6ae45095b4896fd
 
 ## Reusable Takeaway
 
-Use subscription CLI agents as a constrained, opt-in external-agent tool. Keep FrontierAgent's own `LLMClient` and sandboxed tool loop authoritative; call the separately tested adapter package only behind a fixed provider set, read-only policy, runtime-derived cwd, strict timeout, per-provider concurrency limit, explicit disclosure confirmation, and interactive profile allowlist.
+Use subscription CLI agents as a constrained, opt-in external-agent tool. Keep FrontierAgent's own `LLMClient` and sandboxed tool loop authoritative; call the separately tested adapter package only behind a fixed provider set, read-only policy, runtime-derived cwd, strict timeout, global concurrency limit, explicit disclosure confirmation, and interactive profile allowlist.

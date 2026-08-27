@@ -104,6 +104,11 @@ def terminal_tool_registry() -> dict[str, Any]:
         reg.setdefault("recover_result", recover_result)
     except Exception:  # pragma: no cover - broken install
         pass
+    try:
+        from plugins.tools.subscription_agent import subscription_agent
+        reg.setdefault("subscription_agent", subscription_agent)
+    except Exception:  # pragma: no cover - broken install
+        pass
     return reg
 
 
@@ -352,6 +357,13 @@ def assess_tool_risk(name: str, args: dict, cwd: str) -> ToolRisk:
     """
     if name in _READ_ONLY:
         return ToolRisk(RISK_SAFE, "read-only", _arg_path(args))
+
+    if name == "subscription_agent":
+        return ToolRisk(
+            RISK_CONFIRM,
+            "sends the prompt and workspace context to an external subscription agent",
+            str(args.get("provider", "")).strip(),
+        )
 
     if name in _WRITE_TOOLS:
         path = _arg_path(args)

@@ -31,6 +31,7 @@ tools:
   - web_fetch
   - bash
   - read_file
+  - subscription_agent
   - todo_write
 
 skills: []

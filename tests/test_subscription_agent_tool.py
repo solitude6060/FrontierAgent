@@ -207,7 +207,7 @@ async def test_subscription_agent_handles_missing_adapter_without_import_details
 
 
 @pytest.mark.asyncio
-async def test_subscription_agent_serializes_calls_per_provider(
+async def test_subscription_agent_serializes_calls_globally(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
