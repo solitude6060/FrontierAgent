@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import importlib
+import stat
 import threading
 import time
 from pathlib import Path
@@ -237,6 +238,36 @@ async def test_subscription_agent_serializes_calls_globally(
 
     assert (first, second) == ("done", "done")
     assert max_active == 1
+
+
+@pytest.mark.asyncio
+async def test_installed_adapter_runs_a_fake_provider_end_to_end(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pytest.importorskip("subscription_agent_adapter")
+    module = _module()
+    provider = tmp_path / "fake_claude.py"
+    provider.write_text(
+        "#!/usr/bin/env python3\n"
+        "import json\n"
+        "print(json.dumps({\"type\": \"result\", \"subtype\": \"success\", "
+        "\"is_error\": False, \"result\": \"FAKE_ADAPTER_READY\"}))\n",
+        encoding="utf-8",
+    )
+    provider.chmod(provider.stat().st_mode | stat.S_IXUSR)
+    monkeypatch.setenv("SUBSCRIPTION_AGENT_ENABLED", "1")
+    monkeypatch.setenv("SUBSCRIPTION_AGENT_CLAUDE_BIN", str(provider))
+    monkeypatch.setattr(module, "_workspace_root", lambda: tmp_path)
+    monkeypatch.setattr(module, "get_current_tool_budget", lambda: 30.0)
+
+    result = await module.subscription_agent.ainvoke({
+        "provider": "claude",
+        "prompt": "return the integration marker",
+        "timeout": 10,
+    })
+
+    assert result == "FAKE_ADAPTER_READY"
 
 
 def test_subscription_agent_requires_external_disclosure_confirmation() -> None:
