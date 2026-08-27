@@ -326,6 +326,7 @@ class TaskRunnerMixin:
                 scope_metadata={
                     "coding_workspace_root": self.cwd,
                     "workspace_root": self.cwd,
+                    "sdk_extra_observers": observers,
                 },
             )
         except KeyboardInterrupt:

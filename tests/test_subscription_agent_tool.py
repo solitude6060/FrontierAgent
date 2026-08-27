@@ -157,13 +157,14 @@ async def test_subscription_agent_invokes_public_adapter_api(
     })
 
     assert result == "adapter result"
+    timeout_received = captured.pop("timeout")
     assert captured == {
         "provider": "cursor",
         "cwd": tmp_path.resolve(),
         "prompt": "inspect the repository",
         "model": "cursor-grok-4.6-high",
-        "timeout": 114.0,
     }
+    assert timeout_received == pytest.approx(114.0, abs=0.05)
 
 
 @pytest.mark.asyncio
@@ -345,6 +346,30 @@ async def test_subscription_agent_requires_an_interactive_runtime_capability(
     )
 
 
+def test_terminal_observer_grants_the_runtime_capability(tmp_path: Path) -> None:
+    from apodex.observers import Approver, TerminalObserver
+    from apodex.render import Renderer
+    from frontier_agent.core.execution_context import (
+        ExecutionScope,
+        reset_current_execution_scope,
+        set_current_execution_scope,
+    )
+
+    module = _module()
+    observer = TerminalObserver(
+        Renderer(theme="mono"),
+        Approver(interactive=False),
+        str(tmp_path),
+    )
+    token = set_current_execution_scope(ExecutionScope(metadata={
+        "sdk_extra_observers": [observer],
+    }))
+    try:
+        assert module._runtime_allows_subscription_agent() is True
+    finally:
+        reset_current_execution_scope(token)
+
+
 @pytest.mark.asyncio
 async def test_execute_tools_publishes_the_outer_budget_to_subscription_agent(
     tmp_path: Path,
@@ -374,7 +399,7 @@ async def test_execute_tools_publishes_the_outer_budget_to_subscription_agent(
     )
 
     assert results[0].result == "done"
-    assert captured["timeout"] == pytest.approx(4.0)
+    assert captured["timeout"] == pytest.approx(4.0, abs=0.05)
 
 
 @pytest.mark.asyncio
@@ -523,12 +548,14 @@ def test_request_profiles_cannot_bind_subscription_agent_without_tui_capability(
 
     class Resources:
         global_tool_policy = None
-        all_tools = {
-            "subscription_agent": SimpleNamespace(name="subscription_agent"),
-        }
+
+        def __init__(self) -> None:
+            self.all_tools = {
+                "subscription_agent": SimpleNamespace(name="subscription_agent"),
+            }
 
         def get_tools_for_role(self, role_id: str) -> list[Any]:
-            return []
+            return list(self.all_tools.values())
 
     resources = Resources()
     react = _tools_for_stateful_react(
@@ -546,6 +573,32 @@ def test_request_profiles_cannot_bind_subscription_agent_without_tui_capability(
 
     assert react == []
     assert team == []
+    assert _tools_for_stateful_react(
+        resources, {}, allow_subscription_agent=False,
+    ) == []
+    _, fallback_team = _resolve_profile_tools(
+        resources,
+        role_id="main",
+        override=None,
+        label="main_agent_tools",
+        allow_subscription_agent=False,
+    )
+    assert fallback_team == []
+
+    react_allowed = _tools_for_stateful_react(
+        resources,
+        {"agent_tools": ["subscription_agent"]},
+        allow_subscription_agent=True,
+    )
+    _, team_allowed = _resolve_profile_tools(
+        resources,
+        role_id="main",
+        override=["subscription_agent"],
+        label="main_agent_tools",
+        allow_subscription_agent=True,
+    )
+    assert [tool.name for tool in react_allowed] == ["subscription_agent"]
+    assert team_allowed == ["subscription_agent"]
 
 
 def test_subscription_agent_schema_restricts_provider_values() -> None:

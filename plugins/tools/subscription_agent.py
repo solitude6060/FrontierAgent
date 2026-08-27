@@ -8,6 +8,7 @@ import logging
 import math
 import os
 import threading
+import time
 import weakref
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -24,7 +25,6 @@ from plugins.tools._sandbox import current_local_workspace
 logger = logging.getLogger(__name__)
 
 _PROVIDERS = ("claude", "codex", "cursor", "grok")
-_TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
 _TIMEOUT_RESERVE_SECONDS = 6.0
 _RUN_LOCK = threading.Lock()
 _LOOP_LOCKS: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Lock] = (
@@ -32,6 +32,37 @@ _LOOP_LOCKS: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Lock] 
 )
 
 RunProvider = Callable[[str, Path, str, str | None, float], Any]
+
+_PARAMETERS: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "provider": {
+            "type": "string",
+            "enum": list(_PROVIDERS),
+            "description": "Subscription provider.",
+        },
+        "prompt": {
+            "type": "string",
+            "description": "Bounded task for the external agent. Do not include credentials.",
+        },
+        "model": {
+            "type": "string",
+            "default": "",
+            "description": "Optional provider-specific model identifier.",
+        },
+        "timeout": {
+            "type": "number",
+            "default": 300,
+            "description": "Maximum provider runtime in seconds, capped by the tool budget.",
+        },
+    },
+    "required": ["provider", "prompt"],
+    "additionalProperties": False,
+}
+
+
+class _DispatchBudgetExpired(RuntimeError):
+    """The call lost its execution budget before provider dispatch."""
 
 
 def _load_run_provider() -> RunProvider:
@@ -56,17 +87,33 @@ def _workspace_root() -> Path | None:
         return None
     try:
         workspace = Path(raw).expanduser().resolve()
-    except OSError:
+    except (OSError, RuntimeError, ValueError):
         return None
     return workspace if workspace.is_dir() else None
 
 
-def _effective_timeout(requested: float) -> float:
+def _effective_timeout(requested: float) -> float | None:
     budget = get_current_tool_budget()
     if budget is None or not math.isfinite(budget):
         return requested
-    available = max(1.0, budget - _TIMEOUT_RESERVE_SECONDS)
+    available = budget - _TIMEOUT_RESERVE_SECONDS
+    if available <= 0:
+        return None
     return min(requested, available)
+
+
+def _metadata_has_terminal_observer(metadata: dict[str, Any]) -> bool:
+    try:
+        from apodex.observers import TerminalObserver
+    except ImportError:
+        return False
+    observers = metadata.get("sdk_extra_observers") or []
+    return any(isinstance(observer, TerminalObserver) for observer in observers)
+
+
+def _runtime_allows_subscription_agent() -> bool:
+    scope = get_current_execution_scope()
+    return bool(scope and _metadata_has_terminal_observer(scope.metadata))
 
 
 def _loop_lock(loop: asyncio.AbstractEventLoop) -> asyncio.Lock:
@@ -84,12 +131,19 @@ def _run_locked(
     prompt: str,
     model: str | None,
     timeout: float,
+    deadline: float,
+    cancelled: threading.Event,
 ) -> Any:
     with _RUN_LOCK:
-        return run_provider(provider, workspace, prompt, model, timeout)
+        if cancelled.is_set():
+            raise _DispatchBudgetExpired
+        remaining = min(timeout, deadline - time.monotonic())
+        if remaining <= 0:
+            raise _DispatchBudgetExpired
+        return run_provider(provider, workspace, prompt, model, remaining)
 
 
-@tool
+@tool(parameters=_PARAMETERS)
 async def subscription_agent(
     provider: str,
     prompt: str,
@@ -99,9 +153,9 @@ async def subscription_agent(
     """Delegate one read-only task to a subscription-authenticated agent CLI.
 
     The selected provider receives the prompt and may read files in the current
-    FrontierAgent workspace. It cannot write to the workspace. The operator
-    must enable this tool with ``SUBSCRIPTION_AGENT_ENABLED=1`` and the TUI asks
-    for confirmation before each external delegation.
+    FrontierAgent workspace. The adapter launches it with read-only flags. The
+    operator must enable this tool with ``SUBSCRIPTION_AGENT_ENABLED=1`` and an
+    interactive TUI asks for confirmation before each external delegation.
 
     Args:
         provider: Subscription provider: claude, codex, cursor, or grok.
@@ -112,7 +166,7 @@ async def subscription_agent(
     Returns:
         The provider's normalized final message or a generic failure diagnostic.
     """
-    if os.environ.get("SUBSCRIPTION_AGENT_ENABLED", "").strip().lower() not in _TRUE_VALUES:
+    if os.environ.get("SUBSCRIPTION_AGENT_ENABLED", "").strip() != "1":
         return (
             "subscription_agent is disabled; set "
             "SUBSCRIPTION_AGENT_ENABLED=1 to enable external delegation"
@@ -134,19 +188,28 @@ async def subscription_agent(
             "subscription_agent rejected the request: timeout must be finite and positive"
         )
 
+    if not _runtime_allows_subscription_agent():
+        return "subscription_agent unavailable: interactive TUI approval is required"
+
     workspace = _workspace_root()
     if workspace is None:
         return "subscription_agent unavailable: no verified local workspace"
 
     try:
         run_provider = _load_run_provider()
-    except ImportError:
+    except Exception as exc:
+        logger.warning(
+            "subscription_agent adapter load failed exception_type=%s",
+            type(exc).__name__,
+        )
         return (
             "subscription_agent unavailable: install subscription-agent-adapter "
             "in the FrontierAgent environment"
         )
 
     effective_timeout = _effective_timeout(requested_timeout)
+    if effective_timeout is None:
+        return "subscription_agent unavailable: insufficient tool execution budget"
     selected_model = model.strip() or None
     logger.info(
         "subscription_agent dispatch provider=%s timeout_seconds=%g",
@@ -156,6 +219,8 @@ async def subscription_agent(
     try:
         loop = asyncio.get_running_loop()
         async with _loop_lock(loop):
+            cancelled = threading.Event()
+            deadline = time.monotonic() + effective_timeout
             executor = ThreadPoolExecutor(
                 max_workers=1,
                 thread_name_prefix=f"subscription-agent-{provider}",
@@ -170,13 +235,19 @@ async def subscription_agent(
                     prompt,
                     selected_model,
                     effective_timeout,
+                    deadline,
+                    cancelled,
                 )
                 while not worker.done():
                     await asyncio.sleep(0.05)
                 completed = True
                 result = worker.result()
             finally:
+                if not completed:
+                    cancelled.set()
                 executor.shutdown(wait=completed, cancel_futures=True)
+    except _DispatchBudgetExpired:
+        return "subscription_agent unavailable: execution budget expired before dispatch"
     except Exception as exc:
         logger.warning(
             "subscription_agent provider=%s raised exception_type=%s",
@@ -186,7 +257,11 @@ async def subscription_agent(
         return f"subscription_agent failed: provider={provider} status=internal_error"
 
     status = str(getattr(result, "status", "invalid"))
+    if status not in {"completed", "failed", "timeout", "invalid"}:
+        status = "unknown"
     exit_code = getattr(result, "exit_code", 1)
+    if not isinstance(exit_code, int):
+        exit_code = "unknown"
     message = getattr(result, "message", "")
     if status == "completed" and exit_code == 0 and isinstance(message, str) and message:
         logger.info("subscription_agent completed provider=%s", provider)

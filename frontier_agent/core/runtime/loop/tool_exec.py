@@ -72,7 +72,7 @@ _SELF_TIMING_TOOL_FLOORS: dict[str, int] = {
 # regardless of ``tool_timeout_s``, so on the Frontier Challenge every ORCA /
 # GROMACS / LAMMPS run died at 5 minutes inside an 1800s budget and the model
 # burned turns on chunk-and-restart workarounds. See issue #53.
-_BUDGET_AWARE_TOOLS = frozenset({"bash"})
+_BUDGET_AWARE_TOOLS = frozenset({"bash", "subscription_agent"})
 
 # Headroom granted to a budget-aware tool between its own deadline and the
 # outer wait. Must exceed the sandbox's post-exit output drain

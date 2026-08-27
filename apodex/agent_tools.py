@@ -423,6 +423,8 @@ def assess_with_rules(
         return ToolRisk(RISK_DENY, "denied by a saved rule", base.target)
     if base.level == RISK_DENY:
         return base
+    if name == "subscription_agent":
+        return base
     if auto_for_me:
         return ToolRisk(RISK_SAFE, "auto for me (docker/trusted env)", base.target)
     if base.level == RISK_CONFIRM and rules is not None and rules.allows(name, args):
