@@ -647,7 +647,7 @@ class TuiApprover:
         self, name: str, target: str, reason: str, *, dangerous: str = "",
         preview: str = "", preview_kind: str = "",
     ) -> Decision:
-        if self.auto_approve:
+        if self.auto_approve and name != "subscription_agent":
             return Decision(True)
         tool = self.app.presentation.current_tool or name
         self.app.presentation.transition(PresentationPhase.AWAITING_APPROVAL, tool=tool)

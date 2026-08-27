@@ -544,6 +544,7 @@ def _resolve_profile_tools(
     override: Any,
     label: str,
     dynamic_names: Any = None,
+    allow_subscription_agent: bool = False,
 ) -> tuple[list[Any], list[str]]:
     """Resolve per-run profile tools without mutating AgentRegistry.
 
@@ -553,6 +554,11 @@ def _resolve_profile_tools(
     """
     if not override:
         tools = list(resource_mgr.get_tools_for_role(role_id))
+        if not allow_subscription_agent:
+            tools = [
+                tool for tool in tools
+                if getattr(tool, "name", "") != "subscription_agent"
+            ]
         return tools, [getattr(t, "name", "") for t in tools if getattr(t, "name", "")]
 
     requested = _dedupe_tool_names(override)
@@ -580,6 +586,9 @@ def _resolve_profile_tools(
     tools: list[Any] = []
     skipped: list[str] = []
     for name in requested:
+        if name == "subscription_agent" and not allow_subscription_agent:
+            skipped.append(name)
+            continue
         if policy is not None and not policy.allows(name):
             skipped.append(name)
             continue
@@ -1131,12 +1140,15 @@ async def main_agent_node(
         *(metadata.get("sdk_dynamic_tool_names") or []),
         *(metadata.get("sdk_mcp_tool_names") or []),
     ])
+    from plugins.tools.subscription_agent import _metadata_has_terminal_observer
+
     tools, tool_names = _resolve_profile_tools(
         resource_mgr,
         role_id=MAIN_ROLE_ID,
         override=agent_cfg.get("main_agent_tools"),
         label="main_agent_tools",
         dynamic_names=dynamic_tool_names,
+        allow_subscription_agent=_metadata_has_terminal_observer(metadata),
     )
     # ``assign_task`` is registered process-wide with a permissive schema for
     # any workflow that binds it. Agent-team uses a stricter one in its own
@@ -1157,6 +1169,7 @@ async def main_agent_node(
         override=agent_cfg.get("sub_agent_tools"),
         label="sub_agent_tools",
         dynamic_names=dynamic_tool_names,
+        allow_subscription_agent=False,
     )
     sub_agent_tools = _replace_profile_tool_impls(sub_agent_tools, agent_cfg)
     main_document_toolchain_note = render_document_node_toolchain_note(

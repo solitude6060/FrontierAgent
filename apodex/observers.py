@@ -164,7 +164,7 @@ class Approver:
         accepted for signature parity but unused here — line mode already prints
         the diff/command to stdout before this prompt.
         """
-        if self.auto_approve:
+        if self.auto_approve and name != "subscription_agent":
             return Decision(True)
         if not self.interactive:
             return Decision(False)  # no TTY to ask → fail safe

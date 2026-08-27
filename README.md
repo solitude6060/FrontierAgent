@@ -131,7 +131,7 @@ Requirements: Git, Python 3.12, [uv](https://docs.astral.sh/uv/), and an
 OpenAI-compatible model endpoint. Docker is optional.
 
 ```bash
-git clone https://github.com/ApodexAI/FrontierAgent.git
+git clone git@github.com:solitude6060/FrontierAgent.git
 cd FrontierAgent
 
 uv sync --python 3.12 --extra dev
@@ -164,6 +164,34 @@ uv run frontier-agent --mode agent_team --cwd /path/to/project
 document packages are intentionally optional in native mode; the agent installs
 only what a task actually needs into `<project>/.apodex/runtime/native`. The
 `apodex` command is retained as a compatibility alias.
+
+### Subscription CLI delegation (fork extension)
+
+This fork can delegate one read-only task to an authenticated Claude Code,
+Codex CLI, Cursor CLI, or Grok Build subscription. FrontierAgent still needs
+its configured primary model to control the workflow; subscription CLIs are
+interactive external-agent tools rather than primary `LLMClient` backends.
+
+Install the separate adapter into the same uv environment:
+
+```bash
+git clone git@github.com:solitude6060/subscription-agent-adapter.git \
+  ../subscription-agent-adapter
+uv pip install --python .venv/bin/python -e ../subscription-agent-adapter
+export SUBSCRIPTION_AGENT_ENABLED=1
+```
+
+Start `coding`, `research`, `react`, or `agent_team` mode normally. The tool is
+named `subscription_agent`; its provider argument is `claude`, `codex`,
+`cursor`, or `grok`. The TUI asks before sending the prompt and workspace
+context to the external provider on every call, including sessions using
+auto-approval. The adapter launches provider processes with read-only flags,
+and the model cannot choose a different workspace path. Request-supplied SDK
+profiles cannot bind or execute the tool without a real TUI observer;
+benchmark, simple, and Agent Team sub-agent profiles remain excluded.
+
+See [the integration specification](docs/SUBSCRIPTION_AGENT_SPEC.md) for the
+exact contract, limits, and failure behavior.
 
 Prefer a script that does all of the above? `./scripts/run-macos.sh` and
 `./scripts/run-linux.sh` set up a hosted-endpoint install, and

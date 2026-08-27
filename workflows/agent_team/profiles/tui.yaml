@@ -91,7 +91,7 @@ agent:
   web_search_impl: original
   web_fetch_impl: original
   # Explicit tool allowlists for the coordinator and each sub-agent.
-  main_agent_tools: [create_subagent, assign_task, collect_reports, stop_subagent, add_task, update_task, grep_search, glob_search]
+  main_agent_tools: [create_subagent, assign_task, collect_reports, stop_subagent, subscription_agent, add_task, update_task, grep_search, glob_search]
   sub_agent_tools: [web_search, web_fetch, submit_report, bash, download_file, grep_search, glob_search, read_file, create_file, recover_result]
   # Warn/escalate when one host repeatedly fails within this many network turns.
   sub_stuck_target_hint_after: 5

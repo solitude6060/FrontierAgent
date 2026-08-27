@@ -23,6 +23,7 @@ from plugins.tools.recover_result import recover_result
 from plugins.tools.run_python_code import run_python_code
 from plugins.tools.stop_subagent import stop_subagent
 from plugins.tools.submit_report import submit_report
+from plugins.tools.subscription_agent import subscription_agent
 from plugins.tools.task_board import add_task, finish_planning, update_task
 from plugins.tools.view_image import view_image
 from plugins.tools.web_fetch import web_fetch
@@ -43,6 +44,7 @@ _BUILTIN_TOOLS: list[Tool] = [
     finish_planning,
     collect_reports,
     stop_subagent,
+    subscription_agent,
     read_file,
     create_file,
     write_file,

@@ -72,7 +72,7 @@ agent:
   # Expose add_task/update_task and maintain their state during the run.
   task_board: true
   # Explicit tool allowlist; aligned web tools use the current normalized schema.
-  agent_tools: [web_search, web_fetch, bash, grep_search, glob_search, add_task, update_task, read_file, create_file, recover_result]
+  agent_tools: [web_search, web_fetch, bash, grep_search, glob_search, subscription_agent, add_task, update_task, read_file, create_file, recover_result]
   web_search_impl: aligned
   web_fetch_impl: aligned
   # Warn/escalate when one host repeatedly fails within this many network turns.

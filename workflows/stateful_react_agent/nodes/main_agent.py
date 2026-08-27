@@ -543,10 +543,18 @@ def _loop_policy() -> LoopPolicy:
 def _tools_for_stateful_react(
     resource_mgr: ResourceManager,
     agent_cfg: dict[str, Any],
+    *,
+    allow_subscription_agent: bool = False,
 ) -> list[Any]:
     override = agent_cfg.get("agent_tools")
     if not override:
-        return resource_mgr.get_tools_for_role("stateful_react")
+        tools = resource_mgr.get_tools_for_role("stateful_react")
+        if allow_subscription_agent:
+            return tools
+        return [
+            tool for tool in tools
+            if getattr(tool, "name", "") != "subscription_agent"
+        ]
 
     names: list[str] = []
     for raw in override:
@@ -583,6 +591,9 @@ def _tools_for_stateful_react(
     tools: list[Any] = []
     skipped: list[str] = []
     for name in names:
+        if name == "subscription_agent" and not allow_subscription_agent:
+            skipped.append(name)
+            continue
         if policy is not None and not policy.allows(name):
             skipped.append(name)
             continue
@@ -800,8 +811,14 @@ async def react_agent_node(state: dict[str, Any], ctx: NodeContext) -> dict[str,
     )
 
     resource_mgr = registry.get(ResourceManager)
+    from plugins.tools.subscription_agent import _metadata_has_terminal_observer
+
     tools = _replace_tool_impls(
-        _tools_for_stateful_react(resource_mgr, agent_cfg),
+        _tools_for_stateful_react(
+            resource_mgr,
+            agent_cfg,
+            allow_subscription_agent=_metadata_has_terminal_observer(metadata),
+        ),
         agent_cfg,
     )
     # Direct-inference mode: drop all tools so the model answers in one turn.
@@ -1104,6 +1121,7 @@ async def react_agent_node(state: dict[str, Any], ctx: NodeContext) -> dict[str,
                 "run_id": metadata.get("run_id"),
                 "run_type": metadata.get("run_type"),
                 "pipeline_id": "stateful-react-agent",
+                "sdk_extra_observers": metadata.get("sdk_extra_observers") or [],
                 # Live ``add`` intervention renews this shared lease before its
                 # queued ack. WallClockDeadlineObserver binds to it so the
                 # in-process soft deadline follows the same sliding window.
