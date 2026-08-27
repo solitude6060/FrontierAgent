@@ -6,8 +6,8 @@
 | Survey FrontierAgent extension points | Completed | `docs/research/APODEXAI_ADAPTER_INTEGRATION.md` |
 | Define integration contract | Completed | `docs/SUBSCRIPTION_AGENT_SPEC.md` |
 | Record architecture decision | Completed | `docs/decisions/0001-subscription-agent-is-a-tool.md` |
-| Add red tests | Not started | Planned in `docs/SUBSCRIPTION_AGENT_PLAN.md` |
-| Implement delegation tool | Not started | Planned in `docs/SUBSCRIPTION_AGENT_PLAN.md` |
-| Run local and live verification | Not started | Acceptance criteria in `docs/SUBSCRIPTION_AGENT_SPEC.md` |
+| Add red tests | Completed | Commit `69bdc4b`; 14 expected Red failures |
+| Implement delegation tool | Completed | Commit `3865294`; focused suite Green |
+| Run local and live verification | Completed | `docs/SUBSCRIPTION_AGENT_MVP_2026-08-28.md` |
 | Independent review | Not started | Required before pull request readiness |
 | Open fork-only pull request | Not started | Target must be `solitude6060/FrontierAgent:main` |

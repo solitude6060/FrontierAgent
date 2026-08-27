@@ -8,10 +8,11 @@ original author's repository.
 
 ## Resume point
 
-1. Complete and verify the extension-point research note.
-2. Add failing tests for the `subscription_agent` tool, registry exposure,
-   profile scope, and TUI disclosure classification.
-3. Implement the smallest code needed to make those tests pass.
+1. Run independent review against the frozen MVP target and verify every
+   finding against source.
+2. Remediate any verified CRITICAL or HIGH finding with a regression test.
+3. Update the review/fix log, push only to `origin`, and open a pull request
+   against `solitude6060/FrontierAgent:main`.
 
 ## Operational notes
 
@@ -22,3 +23,8 @@ original author's repository.
 - Upstream fetch remote: `git@github.com:ApodexAI/FrontierAgent.git`
 - Upstream push URL: `DISABLED`
 - Delivery target: a pull request in `solitude6060/FrontierAgent` only
+- MVP evidence: `docs/SUBSCRIPTION_AGENT_MVP_2026-08-28.md`
+- uv adapter install: `uv pip install --python .venv/bin/python -e
+  ../subscription-agent-adapter`
+- Known baseline gap: `apodex/tests/test_smoke.py::test_end_to_end_read_create_edit`
+  waits in existing `asyncio.to_thread()` teardown on this host
