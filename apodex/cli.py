@@ -17,6 +17,7 @@ import logging
 import os
 import sys
 from collections.abc import MutableMapping
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from apodex import __version__
@@ -128,6 +129,23 @@ def build_parser() -> argparse.ArgumentParser:
         help="resume a session by id; without an id, list saved sessions",
     )
     p.add_argument("--model", default=None, help="model id (defaults to $OPENAI_MODEL / $APODEX_MODEL)")
+    p.add_argument(
+        "--subscription-provider",
+        choices=("claude", "codex", "cursor", "grok"),
+        default=None,
+        help="run one read-only task through an authenticated provider CLI",
+    )
+    p.add_argument(
+        "--subscription-model",
+        default=None,
+        help="provider-specific model id for --subscription-provider",
+    )
+    p.add_argument(
+        "--subscription-timeout",
+        type=float,
+        default=300.0,
+        help="provider process timeout in seconds (default: 300)",
+    )
     p.add_argument("--cwd", default=None, help="working directory the agent operates in (default: current)")
     p.add_argument(
         "--input", action="append", default=[], metavar="PATH",
@@ -330,6 +348,70 @@ async def _amain(argv: list[str] | None = None) -> int:
     if args.max_tokens is not None and args.max_tokens < 1:
         print("error: --max-tokens must be a positive integer", file=sys.stderr)
         return 2
+
+    if (
+        not args.subscription_provider
+        and (args.subscription_model is not None or args.subscription_timeout != 300.0)
+    ):
+        print(
+            "error: subscription options require --subscription-provider",
+            file=sys.stderr,
+        )
+        return 2
+
+    if args.subscription_provider:
+        from apodex.subscription_controller import run_subscription_controller
+
+        if args.resume is not None:
+            print(
+                "error: subscription controller does not support --resume",
+                file=sys.stderr,
+            )
+            return 2
+        if args.mode != "react":
+            print(
+                "error: subscription controller supports only the default "
+                "one-shot react entry point; omit --mode",
+                file=sys.stderr,
+            )
+            return 2
+        if args.input:
+            print(
+                "error: subscription controller does not support --input; "
+                "reference files inside --cwd from TASK",
+                file=sys.stderr,
+            )
+            return 2
+        if args.model is not None:
+            print(
+                "error: subscription controller uses --subscription-model, "
+                "not --model",
+                file=sys.stderr,
+            )
+            return 2
+        if (
+            args.max_turns is not None
+            or args.max_tokens is not None
+            or args.yes
+            or args.docker
+            or args.native
+            or args.bwrap
+            or args.no_sandbox
+        ):
+            print(
+                "error: subscription controller does not support API-loop, "
+                "approval, or FrontierAgent sandbox options",
+                file=sys.stderr,
+            )
+            return 2
+        return run_subscription_controller(
+            provider=args.subscription_provider,
+            cwd=Path(cwd),
+            task=args.task or "",
+            model=args.subscription_model,
+            timeout=args.subscription_timeout,
+            plan=args.plan,
+        )
 
     # macOS (and an explicit --docker) re-executes the whole CLI inside the
     # repo image; the container is the isolation boundary there. Skipped when

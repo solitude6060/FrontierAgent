@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import os
 import sys
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
@@ -145,6 +144,30 @@ def test_subscription_controller_maps_failures_without_provider_output(
     assert f"exit_code={expected_exit}" in rendered.err
 
 
+def test_subscription_controller_hides_adapter_exception_details(
+    tmp_path, monkeypatch, capsys,
+) -> None:
+    secret = "oauth_token=SHOULD_NOT_RENDER"
+
+    def fake_run(*_args, **_kwargs):
+        raise RuntimeError(secret)
+
+    _install_fake_adapter(monkeypatch, fake_run)
+
+    result = _run(
+        monkeypatch,
+        tmp_path,
+        "inspect",
+        "--subscription-provider", "grok",
+    )
+
+    assert result == 1
+    rendered = capsys.readouterr()
+    assert secret not in rendered.out
+    assert secret not in rendered.err
+    assert "exception_type=RuntimeError" in rendered.err
+
+
 @pytest.mark.parametrize(
     "arguments",
     [
@@ -152,6 +175,8 @@ def test_subscription_controller_maps_failures_without_provider_output(
         ("task", "--subscription-provider", "codex", "--resume", "saved"),
         ("task", "--subscription-provider", "codex", "--mode", "agent_team"),
         ("task", "--subscription-provider", "codex", "--subscription-timeout", "0"),
+        ("task", "--subscription-provider", "codex", "--model", "gpt-5.6-sol"),
+        ("task", "--subscription-provider", "codex", "--native"),
     ],
 )
 def test_subscription_controller_rejects_unsupported_invocations(
@@ -221,3 +246,18 @@ def test_api_path_still_reaches_existing_preflight(
     assert result == 2
     assert "OPENAI_API_KEY" in capsys.readouterr().err
 
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ("task", "--subscription-model", "gpt-5.6-sol"),
+        ("task", "--subscription-timeout", "10"),
+    ],
+)
+def test_subscription_options_require_an_explicit_provider(
+    tmp_path, monkeypatch, capsys, arguments,
+) -> None:
+    result = _run(monkeypatch, tmp_path, *arguments)
+
+    assert result == 2
+    assert "require --subscription-provider" in capsys.readouterr().err
