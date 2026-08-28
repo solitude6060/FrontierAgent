@@ -193,6 +193,55 @@ benchmark, simple, and Agent Team sub-agent profiles remain excluded.
 See [the integration specification](docs/SUBSCRIPTION_AGENT_SPEC.md) for the
 exact contract, limits, and failure behavior.
 
+### API-free subscription controller (fork extension)
+
+For a complete one-shot analysis with no API-backed controller, select a
+subscription provider explicitly. This path runs before OpenAI configuration
+preflight and workspace runtime initialization:
+
+```bash
+uv --cache-dir .local/uv-cache run frontier-agent \
+  "Analyze this repository and recommend the next experiments." \
+  --subscription-provider grok \
+  --subscription-model grok-4.6 \
+  --subscription-timeout 900 \
+  --plan \
+  --cwd /path/to/project
+```
+
+Provider values are `claude`, `codex`, `cursor`, and `grok`. Model identifiers
+are provider-specific; omit `--subscription-model` to use that CLI's default.
+The provider flag is an explicit choice to disclose the task and readable
+workspace content to that external service.
+
+This controller path is one-shot and always read-only. It uses the provider's
+native agent loop rather than FrontierAgent's internal ReAct or Agent Team
+workflow, so TUI sessions, resume, steering, FrontierAgent tool approvals, and
+write operations are unavailable. The normal API-backed behavior is unchanged
+when `--subscription-provider` is absent. See
+[ADR 0003](docs/decisions/0003-subscription-controller-is-direct.md) for the
+boundary and rejected alternatives.
+
+#### 中文說明
+
+如果要完全不使用 API controller（主控模型），請明確指定訂閱 provider：
+
+```bash
+uv --cache-dir .local/uv-cache run frontier-agent \
+  "唯讀分析此專案，提出下一階段實驗建議。" \
+  --subscription-provider codex \
+  --subscription-model gpt-5.6-sol \
+  --subscription-timeout 900 \
+  --plan \
+  --cwd /path/to/project
+```
+
+這條路徑會使用 provider CLI 已登入的訂閱，不需要 `OPENAI_API_KEY`。指定
+`--subscription-provider` 代表你明確同意將任務提示與 provider 可讀取的 workspace
+內容送到該外部服務。初版為單次、唯讀執行，使用 provider 自己的 agent loop；不會
+啟動 FrontierAgent 內部 ReAct／Agent Team、TUI、續接 session 或寫入核准流程。未指定
+provider 時，既有 API 模式與 preflight 行為完全不變。
+
 Prefer a script that does all of the above? `./scripts/run-macos.sh` and
 `./scripts/run-linux.sh` set up a hosted-endpoint install, and
 `./scripts/run-linux-gpu.sh --install-system-deps --setup-only` prepares a native,
