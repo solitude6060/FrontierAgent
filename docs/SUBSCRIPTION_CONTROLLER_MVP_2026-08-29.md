@@ -2,8 +2,8 @@
 
 Date: 2026-08-29
 Branch: `feat/subscription-controller`
-Status: Implementation and four-provider smoke verification complete; independent
-review pending.
+Status: Implementation, four-provider smoke verification, remediation, and
+independent review complete.
 
 ## Result
 
@@ -29,7 +29,10 @@ uv --cache-dir .local/uv-cache run pytest -q \
   apodex/tests/test_profiles.py
 ```
 
-Result: `80 passed in 0.71s`.
+Result before review: `80 passed in 0.71s`.
+
+Review remediation added seven fail-closed regression cases. The final command
+completed with `87 passed in 0.73s`.
 
 Additional checks:
 
@@ -40,9 +43,10 @@ git diff --check                                    passed
 ```
 
 The Red phase initially produced 11 failures and one pass because the new CLI
-arguments did not exist. Two later regression tests failed before unsupported
-API `--model` and native-runtime combinations were rejected. The implementation
-made those tests Green without weakening the API preflight tests.
+arguments did not exist. Later Red commits reproduced unsupported API/runtime
+options, explicit default ambiguity, resume early-return ordering, and invalid
+empty-mode handling. Each Red case failed for its intended assertion before the
+minimal fix. The final Green suite retained the existing API preflight tests.
 
 ## Authenticated provider smoke matrix
 
@@ -102,6 +106,19 @@ controller behavior and therefore still requires its API model and credentials.
   approval transition that unlocks writes.
 - Provider CLI output and flag compatibility remain owned by the separate
   `subscription-agent-adapter` package.
+- Non-blocking review follow-ups include interrupt cleanup, adapter-loader
+  deduplication, CLI help wording, and avoiding unnecessary `.env` inheritance
+  on the direct path. They do not change the verified read-only milestone.
+
+## Independent review
+
+Pull request #2 completed independent remediation review with zero unresolved
+CRITICAL, HIGH, or MEDIUM findings. The valid approving contexts were Claude
+Opus 5 and two independent GPT-5.6 reviewer contexts. AGY2, OpenCode, Cursor,
+and the separate Grok Build reviewer attempts were recorded as unavailable or
+timed out and were not counted as approvals. Detailed findings, environment
+failures, triage, and remediation commits are in
+`docs/reviews/2026-08-29-subscription-controller.md` and its fix log.
 
 ## 繁體中文摘要
 

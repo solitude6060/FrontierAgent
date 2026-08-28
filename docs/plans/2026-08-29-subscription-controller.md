@@ -1,7 +1,7 @@
 # Subscription Controller Milestone Plan
 
 Date: 2026-08-29
-Status: In progress
+Status: Complete
 Branch: `feat/subscription-controller`
 
 ## Goal
@@ -70,14 +70,14 @@ training or repository mutation is authorized.
 
 ## Exit criteria
 
-- Explicit subscription runs do not require API configuration.
-- Normal API-backed runs still fail closed on missing configuration.
-- Unit and integration checks are green under `uv`.
-- All four authenticated providers pass a real read-only smoke task.
-- Independent review has zero unresolved CRITICAL or HIGH findings.
-- Grok 4.6 and GPT-5.6 Sol analysis artifacts and a source-checked comparison
+- [x] Explicit subscription runs do not require API configuration.
+- [x] Normal API-backed runs still fail closed on missing configuration.
+- [x] Unit and integration checks are green under `uv` (87 passed).
+- [x] All four authenticated providers pass a real read-only smoke task.
+- [x] Independent review has zero unresolved CRITICAL, HIGH, or MEDIUM findings.
+- [x] Grok 4.6 and GPT-5.6 Sol analysis artifacts and a source-checked comparison
   are stored outside the analyzed repository.
-- `status.md`, `tracker.md`, and `handover.md` describe the verified milestone
+- [x] `status.md`, `tracker.md`, and `handover.md` describe the verified milestone
   and its limitations.
 
 ## First-principles audit
@@ -113,4 +113,9 @@ training or repository mutation is authorized.
 
 ### 5. Review
 
-- Review will run after the implementation and live smoke evidence are frozen.
+- Claude Opus 5 and two independent GPT-5.6 reviewer contexts approved the
+  final head after the fail-closed remediation cycle.
+- AGY2, OpenCode, Cursor, and Grok Build reviewer attempts failed their runtime
+  lanes and were recorded without being counted as approvals.
+- Review records: `docs/reviews/2026-08-29-subscription-controller.md` and
+  `docs/reviews/2026-08-29-subscription-controller_FIX_LOG.md`.
