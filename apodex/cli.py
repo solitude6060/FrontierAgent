@@ -279,6 +279,13 @@ def _safe_write_history(readline: object, path: str) -> None:
 async def _amain(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
+    if args.subscription_provider and args.resume == "":
+        print(
+            "error: subscription controller does not support --resume",
+            file=sys.stderr,
+        )
+        return 2
+
     # ``--resume`` on its own is deliberately a local, read-only operation:
     # it should work even when no model credentials or sandbox are available.
     if args.resume == "":
@@ -417,7 +424,8 @@ async def _amain(argv: list[str] | None = None) -> int:
             plan=args.plan,
         )
 
-    args.mode = args.mode or "react"
+    if args.mode is None:
+        args.mode = "react"
 
     # macOS (and an explicit --docker) re-executes the whole CLI inside the
     # repo image; the container is the isolation boundary there. Skipped when

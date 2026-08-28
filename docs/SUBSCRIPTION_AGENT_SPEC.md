@@ -56,8 +56,11 @@ subscription_agent(provider, prompt, model="", timeout=300) -> str
 
 ## Security requirements
 
-1. `SUBSCRIPTION_AGENT_ENABLED=1` is required before any provider process can
-   start.
+1. `SUBSCRIPTION_AGENT_ENABLED=1` is required before the model-initiated
+   `subscription_agent` tool can start any provider process. The operator-
+   initiated direct controller uses the explicit `--subscription-provider`
+   selection as consent and does not use this environment gate; its separate
+   boundary is recorded in ADR 0003.
 2. The TUI classifies every call as `confirm` because the provider may receive
    the task prompt and read workspace files. Saved allow rules, trusted-runtime
    mode, and session auto-approval cannot bypass this per-call decision.

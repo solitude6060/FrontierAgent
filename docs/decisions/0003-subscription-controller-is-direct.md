@@ -25,7 +25,10 @@ answer. Existing API-backed ReAct and Agent Team execution remains unchanged.
 The direct path requires a task argument, prints the normalized final message,
 maps adapter failures to process exit codes, and supports a dedicated read-only
 planning instruction. Provider/model selection is explicit and never inferred
-from missing API configuration.
+from missing API configuration. The operator's explicit
+`--subscription-provider` selection is the disclosure-consent gate for this
+direct path; the model-initiated tool's `SUBSCRIPTION_AGENT_ENABLED` gate does
+not apply.
 
 ## Consequences
 
