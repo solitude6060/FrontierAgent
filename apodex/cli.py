@@ -279,6 +279,16 @@ def _safe_write_history(readline: object, path: str) -> None:
 async def _amain(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
+    if (
+        not args.subscription_provider
+        and (args.subscription_model is not None or args.subscription_timeout is not None)
+    ):
+        print(
+            "error: subscription options require --subscription-provider",
+            file=sys.stderr,
+        )
+        return 2
+
     if args.subscription_provider and args.resume == "":
         print(
             "error: subscription controller does not support --resume",
@@ -354,16 +364,6 @@ async def _amain(argv: list[str] | None = None) -> int:
         return 2
     if args.max_tokens is not None and args.max_tokens < 1:
         print("error: --max-tokens must be a positive integer", file=sys.stderr)
-        return 2
-
-    if (
-        not args.subscription_provider
-        and (args.subscription_model is not None or args.subscription_timeout is not None)
-    ):
-        print(
-            "error: subscription options require --subscription-provider",
-            file=sys.stderr,
-        )
         return 2
 
     if args.subscription_provider:
