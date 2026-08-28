@@ -173,6 +173,7 @@ def test_subscription_controller_hides_adapter_exception_details(
     [
         ("--subscription-provider", "codex"),
         ("task", "--subscription-provider", "codex", "--resume", "saved"),
+        ("task", "--subscription-provider", "codex", "--mode", "react"),
         ("task", "--subscription-provider", "codex", "--mode", "agent_team"),
         ("task", "--subscription-provider", "codex", "--subscription-timeout", "0"),
         ("task", "--subscription-provider", "codex", "--model", "gpt-5.6-sol"),
@@ -252,6 +253,8 @@ def test_api_path_still_reaches_existing_preflight(
     [
         ("task", "--subscription-model", "gpt-5.6-sol"),
         ("task", "--subscription-timeout", "10"),
+        ("task", "--subscription-timeout", "300"),
+        ("task", "--subscription-timeout", "300.0"),
     ],
 )
 def test_subscription_options_require_an_explicit_provider(
