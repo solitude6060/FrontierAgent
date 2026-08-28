@@ -55,4 +55,3 @@ already implement their own agent loop and read-only tools.
 
 Rejected because provider selection affects external disclosure, model choice,
 cost, and authentication. The operator must select it explicitly.
-

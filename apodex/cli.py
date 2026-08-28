@@ -121,7 +121,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("task", nargs="?", default=None, help="task to run (optional)")
     p.add_argument(
-        "--mode", default="react",
+        "--mode", default=None,
         help="workflow: react | agent_team (default: react)",
     )
     p.add_argument(
@@ -143,7 +143,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--subscription-timeout",
         type=float,
-        default=300.0,
+        default=None,
         help="provider process timeout in seconds (default: 300)",
     )
     p.add_argument("--cwd", default=None, help="working directory the agent operates in (default: current)")
@@ -351,7 +351,7 @@ async def _amain(argv: list[str] | None = None) -> int:
 
     if (
         not args.subscription_provider
-        and (args.subscription_model is not None or args.subscription_timeout != 300.0)
+        and (args.subscription_model is not None or args.subscription_timeout is not None)
     ):
         print(
             "error: subscription options require --subscription-provider",
@@ -368,7 +368,7 @@ async def _amain(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 2
-        if args.mode != "react":
+        if args.mode is not None:
             print(
                 "error: subscription controller supports only the default "
                 "one-shot react entry point; omit --mode",
@@ -409,9 +409,15 @@ async def _amain(argv: list[str] | None = None) -> int:
             cwd=Path(cwd),
             task=args.task or "",
             model=args.subscription_model,
-            timeout=args.subscription_timeout,
+            timeout=(
+                args.subscription_timeout
+                if args.subscription_timeout is not None
+                else 300.0
+            ),
             plan=args.plan,
         )
+
+    args.mode = args.mode or "react"
 
     # macOS (and an explicit --docker) re-executes the whole CLI inside the
     # repo image; the container is the isolation boundary there. Skipped when

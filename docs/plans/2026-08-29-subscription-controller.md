@@ -114,4 +114,3 @@ training or repository mutation is authorized.
 ### 5. Review
 
 - Review will run after the implementation and live smoke evidence are frozen.
-
