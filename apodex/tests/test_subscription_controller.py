@@ -172,6 +172,7 @@ def test_subscription_controller_hides_adapter_exception_details(
     "arguments",
     [
         ("--subscription-provider", "codex"),
+        ("task", "--subscription-provider", "codex", "--resume"),
         ("task", "--subscription-provider", "codex", "--resume", "saved"),
         ("task", "--subscription-provider", "codex", "--mode", "react"),
         ("task", "--subscription-provider", "codex", "--mode", "agent_team"),
@@ -246,6 +247,22 @@ def test_api_path_still_reaches_existing_preflight(
 
     assert result == 2
     assert "OPENAI_API_KEY" in capsys.readouterr().err
+
+
+def test_api_path_rejects_explicit_empty_mode(
+    tmp_path, monkeypatch, capsys,
+) -> None:
+    result = _run(
+        monkeypatch,
+        tmp_path,
+        "task",
+        "--mode", "",
+        "--no-tui",
+        "--no-sandbox",
+    )
+
+    assert result == 2
+    assert "unknown --mode ''" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(
