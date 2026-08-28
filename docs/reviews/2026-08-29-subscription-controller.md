@@ -72,4 +72,3 @@ documented fallback in addition to Claude Opus 5.
 There are zero unresolved CRITICAL, HIGH, or MEDIUM findings. Pull request #2
 is approved for the documented one-shot, read-only milestone. Merge remains a
 separate user-authorized action.
-
