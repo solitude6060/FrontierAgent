@@ -272,6 +272,8 @@ def test_api_path_rejects_explicit_empty_mode(
         ("task", "--subscription-timeout", "10"),
         ("task", "--subscription-timeout", "300"),
         ("task", "--subscription-timeout", "300.0"),
+        ("task", "--resume", "--subscription-model", "gpt-5.6-sol"),
+        ("task", "--resume", "--subscription-timeout", "300"),
     ],
 )
 def test_subscription_options_require_an_explicit_provider(
